@@ -1,48 +1,78 @@
-import { toISODate } from '../utils/format.js'
+import { toISODate } from '../lib/format.js'
+import { sortByDate } from '../lib/finance.js'
 
-/** Tanggal ke-`day` pada `monthsAgo` bulan lalu, dibatasi agar tidak melewati hari ini. */
-function dateIn(monthsAgo, day) {
-  const now = new Date()
-  const d = new Date(now.getFullYear(), now.getMonth() - monthsAgo, day)
-  return toISODate(d > now ? now : d)
-}
-
-const TEMPLATE = [
-  { type: 'income', category: 'gaji', amount: 8_500_000, day: 1, note: 'Gaji bulanan' },
-  { type: 'expense', category: 'tagihan', amount: 1_750_000, day: 2, note: 'Sewa kos' },
-  { type: 'expense', category: 'tagihan', amount: 350_000, day: 3, note: 'Listrik & internet' },
-  { type: 'expense', category: 'makan', amount: 1_200_000, day: 5, note: 'Belanja dapur' },
-  { type: 'expense', category: 'transport', amount: 450_000, day: 7, note: 'Bensin & ojol' },
-  { type: 'expense', category: 'hiburan', amount: 180_000, day: 12, note: 'Langganan streaming' },
-  { type: 'expense', category: 'makan', amount: 650_000, day: 15, note: 'Makan di luar' },
-  { type: 'expense', category: 'belanja', amount: 520_000, day: 18, note: 'Pakaian' },
-  { type: 'expense', category: 'kesehatan', amount: 150_000, day: 22, note: 'Vitamin' },
+// [tanggal, jenis, kategori, nominal, catatan] untuk satu bulan biasa
+const MONTHLY = [
+  [1, 'income', 'gaji', 8_500_000, 'Gaji bulanan'],
+  [2, 'expense', 'tagihan', 1_650_000, 'Sewa kos'],
+  [3, 'expense', 'makan', 412_000, 'Belanja dapur'],
+  [4, 'expense', 'transport', 50_000, 'Isi bensin'],
+  [5, 'expense', 'tagihan', 285_000, 'Internet rumah'],
+  [6, 'expense', 'makan', 86_000, 'Makan sama teman'],
+  [8, 'expense', 'makan', 32_000, 'Kopi'],
+  [9, 'expense', 'hiburan', 54_990, 'Langganan musik'],
+  [10, 'expense', 'makan', 365_000, 'Belanja dapur'],
+  [11, 'expense', 'transport', 50_000, 'Isi bensin'],
+  [13, 'expense', 'kesehatan', 118_000, 'Vitamin dan obat'],
+  [14, 'expense', 'tagihan', 200_000, 'Token listrik'],
+  [15, 'expense', 'makan', 27_000, 'Makan siang'],
+  [17, 'expense', 'makan', 390_000, 'Belanja dapur'],
+  [18, 'expense', 'transport', 62_000, 'Ojek ke stasiun'],
+  [20, 'expense', 'hiburan', 100_000, 'Nonton bioskop'],
+  [22, 'expense', 'makan', 145_000, 'Traktir makan malam'],
+  [24, 'expense', 'makan', 348_000, 'Belanja dapur'],
+  [26, 'expense', 'transport', 50_000, 'Isi bensin'],
+  [28, 'expense', 'belanja', 96_000, 'Perlengkapan mandi'],
 ]
 
-const EXTRAS = [
-  { monthsAgo: 0, type: 'income', category: 'freelance', amount: 2_500_000, day: 10, note: 'Proyek landing page' },
-  { monthsAgo: 1, type: 'income', category: 'freelance', amount: 1_800_000, day: 14, note: 'Revisi website klien' },
-  { monthsAgo: 1, type: 'expense', category: 'pendidikan', amount: 400_000, day: 9, note: 'Kursus online' },
-  { monthsAgo: 2, type: 'expense', category: 'belanja', amount: 2_300_000, day: 20, note: 'Monitor baru' },
-  { monthsAgo: 3, type: 'income', category: 'investasi', amount: 600_000, day: 25, note: 'Dividen reksa dana' },
-  { monthsAgo: 4, type: 'expense', category: 'hiburan', amount: 900_000, day: 16, note: 'Tiket konser' },
-  { monthsAgo: 5, type: 'income', category: 'freelance', amount: 3_000_000, day: 11, note: 'Aplikasi kasir UMKM' },
+// kejadian khusus, supaya tiap bulan punya cerita sendiri: [berapa bulan lalu, ...sama seperti di atas]
+const ONE_OFF = [
+  [0, 7, 'expense', 'belanja', 329_000, 'Kemeja kerja'],
+  [0, 12, 'income', 'freelance', 2_500_000, 'Landing page klien'],
+  [0, 15, 'expense', 'hiburan', 275_000, 'Tiket konser'],
+  [1, 7, 'expense', 'pendidikan', 449_000, 'Kursus online'],
+  [1, 12, 'expense', 'belanja', 780_000, 'Sepatu'],
+  [1, 19, 'income', 'freelance', 1_800_000, 'Revisi website klien'],
+  [2, 16, 'expense', 'belanja', 2_350_000, 'Monitor'],
+  [2, 21, 'expense', 'kesehatan', 650_000, 'Periksa gigi'],
+  [3, 25, 'income', 'investasi', 420_000, 'Dividen reksa dana'],
+  [3, 12, 'expense', 'pendidikan', 185_000, 'Buku'],
+  [4, 16, 'expense', 'hiburan', 1_900_000, 'Liburan akhir pekan'],
+  [5, 11, 'income', 'freelance', 3_000_000, 'Aplikasi kasir'],
+  [5, 23, 'expense', 'transport', 540_000, 'Servis motor'],
 ]
 
-/** Data contoh 6 bulan terakhir supaya dashboard langsung terisi saat pertama dibuka. */
-export function createSampleTransactions() {
+/** Transaksi contoh enam bulan terakhir. Tanggal yang belum terjadi tidak dibuat. */
+export function createSampleTransactions(now = new Date()) {
+  const today = toISODate(now)
   const rows = []
+  const add = (monthsAgo, day, type, category, amount, note) => {
+    const date = toISODate(new Date(now.getFullYear(), now.getMonth() - monthsAgo, day))
+    if (date <= today) rows.push({ id: `contoh-${rows.length}`, type, category, amount, date, note })
+  }
   for (let monthsAgo = 5; monthsAgo >= 0; monthsAgo--) {
-    // variasi kecil per bulan supaya grafik tidak datar
-    const factor = 1 + ((monthsAgo * 7) % 5) / 20
-    for (const t of TEMPLATE) {
-      const amount = t.type === 'income' ? t.amount : Math.round((t.amount * factor) / 1000) * 1000
-      rows.push({ ...t, amount, date: dateIn(monthsAgo, t.day) })
+    for (const [day, type, category, amount, note] of MONTHLY) {
+      // harga belanja naik turun sedikit antar bulan; gaji dan tagihan tetap
+      const varies = category === 'makan' || category === 'transport'
+      const factor = varies ? 1 + (((monthsAgo * 3 + day) % 7) - 3) / 25 : 1
+      add(monthsAgo, day, type, category, Math.round((amount * factor) / 500) * 500, note)
     }
   }
-  for (const e of EXTRAS) rows.push({ ...e, date: dateIn(e.monthsAgo, e.day) })
+  for (const row of ONE_OFF) add(...row)
+  return sortByDate(rows)
+}
 
-  return rows
-    .map(({ day, monthsAgo, ...t }, i) => ({ id: `sample-${i}`, ...t }))
-    .sort((a, b) => b.date.localeCompare(a.date))
+export const SAMPLE_LIMITS = {
+  makan: 2_000_000,
+  transport: 400_000,
+  belanja: 400_000,
+  tagihan: 2_200_000,
+  hiburan: 300_000,
+  kesehatan: 250_000,
+  pendidikan: 300_000,
+}
+
+/** Data contoh dikenali dari awalan id-nya ('sample-' dari versi pertama aplikasi). */
+export function isSample(transaction) {
+  return /^(contoh|sample)-/.test(transaction.id)
 }

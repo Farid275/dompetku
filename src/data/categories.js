@@ -1,24 +1,24 @@
 export const CATEGORIES = {
-  income: [
-    { id: 'gaji', label: 'Gaji', color: '#0f766e' },
-    { id: 'freelance', label: 'Freelance', color: '#0891b2' },
-    { id: 'investasi', label: 'Investasi', color: '#4f46e5' },
-    { id: 'lainnya-masuk', label: 'Lainnya', color: '#64748b' },
-  ],
   expense: [
-    { id: 'makan', label: 'Makan & Minum', color: '#ea580c' },
-    { id: 'transport', label: 'Transportasi', color: '#2563eb' },
-    { id: 'belanja', label: 'Belanja', color: '#db2777' },
-    { id: 'tagihan', label: 'Tagihan', color: '#7c3aed' },
-    { id: 'hiburan', label: 'Hiburan', color: '#ca8a04' },
-    { id: 'kesehatan', label: 'Kesehatan', color: '#16a34a' },
-    { id: 'pendidikan', label: 'Pendidikan', color: '#0d9488' },
-    { id: 'lainnya-keluar', label: 'Lainnya', color: '#64748b' },
+    { id: 'makan', label: 'Makan & minum' },
+    { id: 'transport', label: 'Transportasi' },
+    { id: 'belanja', label: 'Belanja' },
+    { id: 'tagihan', label: 'Tagihan' },
+    { id: 'hiburan', label: 'Hiburan' },
+    { id: 'kesehatan', label: 'Kesehatan' },
+    { id: 'pendidikan', label: 'Pendidikan' },
+    { id: 'lainnya-keluar', label: 'Lainnya' },
+  ],
+  income: [
+    { id: 'gaji', label: 'Gaji' },
+    { id: 'freelance', label: 'Freelance' },
+    { id: 'investasi', label: 'Investasi' },
+    { id: 'lainnya-masuk', label: 'Lainnya' },
   ],
 }
 
-const ALL = [...CATEGORIES.income, ...CATEGORIES.expense]
+const BY_ID = new Map([...CATEGORIES.expense, ...CATEGORIES.income].map((c) => [c.id, c]))
 
 export function getCategory(id) {
-  return ALL.find((c) => c.id === id) ?? { id, label: id, color: '#64748b' }
+  return BY_ID.get(id) ?? { id, label: id }
 }

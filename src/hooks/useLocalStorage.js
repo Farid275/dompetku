@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 
-/** useState yang otomatis tersimpan di localStorage. */
-export function useLocalStorage(key, initialValue) {
+/** useState yang otomatis tersimpan di localStorage. `migrate` merapikan data lama saat dibaca. */
+export function useLocalStorage(key, initialValue, migrate = (stored) => stored) {
   const [value, setValue] = useState(() => {
     try {
       const stored = localStorage.getItem(key)
-      if (stored !== null) return JSON.parse(stored)
+      if (stored !== null) return migrate(JSON.parse(stored))
     } catch {
       // data rusak atau localStorage tidak tersedia: pakai nilai awal
     }

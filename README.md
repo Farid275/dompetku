@@ -1,77 +1,73 @@
-# Dompetku — Dashboard Keuangan Pribadi
+# Dompetku
 
-Aplikasi web untuk mencatat pemasukan dan pengeluaran, lalu melihat ringkasannya dalam bentuk kartu dan grafik. Dibuat dengan **React** dan **Vite**, tanpa backend: semua data tersimpan di browser (localStorage).
+Catat uang masuk dan keluar dengan satu kalimat, lalu lihat sisa uangmu bulan ini. Dibuat dengan **React** dan **Vite**, tanpa backend: semua data tersimpan di browser (localStorage).
 
 ![Tampilan Dompetku](docs/screenshot.png)
 
 ## Fitur
 
-- **Ringkasan per bulan** — saldo total, pemasukan, pengeluaran, dan rasio tabungan, lengkap dengan perbandingan terhadap bulan sebelumnya.
-- **Tambah, edit, hapus transaksi** — dengan validasi input dan tombol *Batalkan* setelah menghapus.
-- **Filter & pencarian** — berdasarkan jenis, kategori, dan kata kunci catatan.
-- **Grafik** — donat pengeluaran per kategori dan batang tren pemasukan vs pengeluaran 6 bulan terakhir (Recharts).
-- **Ekspor CSV** — unduh daftar transaksi yang sedang difilter, bisa dibuka di Excel / Google Sheets.
-- **Mode gelap** — mengikuti pengaturan sistem, bisa diganti manual, dan pilihan diingat.
-- **Responsif** — nyaman dipakai di desktop maupun ponsel.
-- **Data contoh** — dashboard langsung terisi saat pertama dibuka; bisa di-reset kapan saja.
+- **Catat cepat**: tulis `makan siang 25rb kemarin`, tekan Enter. Nominal, kategori, dan tanggalnya dibaca dari kalimat.
+- **Sisa bulan ini**: satu angka utama, ditambah perkiraan belanja aman per hari sampai akhir bulan.
+- **Laju pengeluaran**: grafik pengeluaran yang menumpuk hari demi hari, dibandingkan dengan bulan sebelumnya pada tanggal yang sama.
+- **Anggaran per kategori**: batas langsung diketik di tabel, dengan peringatan saat hampir habis atau terlewati.
+- **Transaksi**: dikelompokkan per tanggal, bisa dicari, disaring, diubah, dan dihapus. Semua perubahan bisa dibatalkan.
+- **Ekspor dan impor CSV**: berkas yang sama aman diimpor dua kali, tidak ada data yang dobel.
+- **Mode terang dan gelap**, navigasi bawah di HP, dan bisa dipakai dengan keyboard (`N` untuk mencatat).
+
+## Warna
+
+| Peran | Warna |
+| --- | --- |
+| Utama, aksen, latar ringan | `#0F766E`, `#14B8A6`, `#E6F4F1` |
+| Uang masuk, uang keluar, batas anggaran | `#16A34A`, `#DC2626`, `#D97706` |
+| Teks, garis, latar, permukaan | `#0F172A`, `#E2E8F0`, `#F8FAFC`, `#FFFFFF` |
+
+Warna hijau, merah, dan amber untuk teks dibuat sedikit lebih gelap supaya kontrasnya minimal 4,5:1. Warna arus kas selalu ditemani tanda `+`, `−`, atau ikon.
 
 ## Teknologi
 
-| Bagian | Yang dipakai |
-| --- | --- |
-| UI | React 19 (function components + hooks) |
-| Build tool | Vite |
-| Grafik | Recharts |
-| Penyimpanan | localStorage lewat custom hook `useLocalStorage` |
-| Styling | CSS biasa dengan CSS variables untuk tema terang/gelap |
-| Format angka | `Intl.NumberFormat` (Rupiah, locale `id-ID`) |
+React 19, Vite, Recharts, dan CSS biasa dengan CSS variables. Font Hanken Grotesk ikut dibundel, jadi tidak ada permintaan ke server lain.
 
 ## Menjalankan di komputer sendiri
 
-Butuh [Node.js](https://nodejs.org) versi 20 ke atas.
+Butuh [Node.js](https://nodejs.org) versi 22 ke atas.
 
 ```bash
-git clone <url-repo-ini>
+git clone https://github.com/Farid275/dompetku.git
 cd dompetku
 npm install
 npm run dev
 ```
 
-Lalu buka alamat yang muncul di terminal (biasanya `http://localhost:5173`).
-
-Untuk membuat versi produksi:
+Menjalankan tes untuk perhitungan, pembaca kalimat, dan CSV:
 
 ```bash
-npm run build
-npm run preview
+npm test
 ```
+
+## Deploy
+
+`npm run build` menghasilkan folder `dist/` berisi berkas statis. Alamat di dalamnya relatif, jadi bisa dipasang di domain sendiri maupun subfolder.
+
+| Hosting | Pengaturan |
+| --- | --- |
+| Vercel / Netlify / Cloudflare Pages | Build command `npm run build`, output directory `dist` |
+| GitHub Pages | Terbitkan isi folder `dist` |
+
+Tidak perlu environment variable atau aturan pengalihan halaman.
 
 ## Struktur folder
 
 ```
 src/
-├── App.jsx                  # state utama: transaksi, periode, edit, tema
-├── components/
-│   ├── SummaryCards.jsx     # kartu ringkasan + perbandingan bulan lalu
-│   ├── TransactionForm.jsx  # form tambah / edit dengan validasi
-│   ├── TransactionList.jsx  # daftar, filter, pencarian, ekspor CSV
-│   ├── CategoryChart.jsx    # donat pengeluaran per kategori
-│   └── TrendChart.jsx       # grafik batang 6 bulan
-├── hooks/useLocalStorage.js # state yang tersimpan otomatis
-├── data/                    # daftar kategori dan data contoh
-└── utils/format.js          # format Rupiah, tanggal, bulan
+├── App.jsx           # state utama, simpan, hapus, batalkan
+├── components/       # halaman (Overview, Ledger, Budget) dan bagiannya
+├── hooks/            # useLocalStorage, useRoute
+├── lib/
+│   ├── parse.js      # kalimat -> transaksi
+│   ├── finance.js    # perhitungan bulanan dan anggaran
+│   ├── csv.js        # ekspor dan impor
+│   └── format.js     # Rupiah dan tanggal
+└── data/             # kategori dan data contoh
+test/                 # tes untuk lib/
 ```
-
-## Yang saya pelajari
-
-- Memisahkan state global (di `App`) dari state lokal komponen (filter, isi form).
-- Menurunkan data turunan dengan `useMemo` alih-alih menyimpannya sebagai state terpisah.
-- Membuat custom hook yang aman ketika data localStorage rusak atau tidak tersedia.
-- Menangani tanggal lokal dengan benar (menghindari `toISOString()` yang menggeser zona waktu).
-- Tema terang/gelap dengan CSS variables yang juga dipakai oleh grafik.
-
-## Rencana pengembangan
-
-- Anggaran (budget) per kategori dengan peringatan saat hampir habis.
-- Impor CSV dari mutasi rekening.
-- Sinkronisasi ke backend (mis. Supabase) agar data bisa dibuka di banyak perangkat.
