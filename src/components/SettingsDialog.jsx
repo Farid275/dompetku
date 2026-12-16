@@ -39,7 +39,12 @@ export default function SettingsDialog({
         <div className="choices">
           {THEMES.map(([value, label]) => (
             <label key={value}>
-              <input type="radio" name="theme" checked={theme === value} onChange={() => onTheme(value)} />
+              <input
+                type="radio"
+                name="theme"
+                checked={theme === value}
+                onChange={(e) => onTheme(value, e.target.parentElement)}
+              />
               <span>{label}</span>
             </label>
           ))}

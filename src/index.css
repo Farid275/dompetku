@@ -221,6 +221,18 @@ main.wrap {
   transition: translate 0.25s var(--ease);
 }
 
+.theme {
+  margin-left: 0.25rem;
+}
+
+.theme .icon {
+  transition: rotate 0.4s var(--ease);
+}
+
+.theme:hover .icon {
+  rotate: -18deg;
+}
+
 .month-nav .icon-btn:first-child:hover .icon {
   translate: -2px 0;
 }
@@ -244,6 +256,7 @@ main.wrap {
 
 button.link,
 .section-head .link {
+  margin-block: -0.2rem;
   padding-block: 0.2rem;
 }
 
@@ -292,10 +305,38 @@ input[aria-invalid='true'] {
 }
 
 input[type='checkbox'] {
-  width: 1.1rem;
-  height: 1.1rem;
+  display: grid;
+  place-content: center;
+  flex: none;
+  width: 1.15rem;
+  height: 1.15rem;
   margin: 0;
-  accent-color: var(--brand);
+  border: 1px solid var(--soft);
+  border-radius: 4px;
+  background: var(--surface);
+  appearance: none;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s;
+}
+
+input[type='checkbox']::before {
+  width: 0.65rem;
+  height: 0.65rem;
+  background: var(--on-brand);
+  clip-path: polygon(14% 47%, 0 62%, 40% 100%, 100% 18%, 85% 5%, 38% 71%);
+  content: '';
+  scale: 0;
+  transition: scale 0.2s var(--ease);
+}
+
+input[type='checkbox']:checked {
+  border-color: var(--brand);
+  background: var(--brand);
+}
+
+input[type='checkbox']:checked::before {
+  scale: 1;
 }
 
 .error {
@@ -1444,8 +1485,12 @@ input[type='checkbox'] {
   }
 
   .topbar-in {
-    justify-content: space-between;
+    gap: 0;
     height: 3.75rem;
+  }
+
+  .brand {
+    margin-right: auto;
   }
 
   /* navigasi pindah ke bawah, dalam jangkauan jempol */
@@ -1759,6 +1804,32 @@ input[type='checkbox'] {
   from {
     opacity: 0;
     translate: var(--shift) 0;
+  }
+}
+
+/* ganti tema: tampilan baru menyebar dari tombolnya */
+[data-move='theme'] * {
+  view-transition-name: none !important;
+  transition: none !important;
+}
+
+[data-move='theme']::view-transition-old(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+[data-move='theme']::view-transition-new(root) {
+  animation: spread 0.5s cubic-bezier(0.4, 0.1, 0.2, 1) both;
+  mix-blend-mode: normal;
+}
+
+@keyframes spread {
+  from {
+    clip-path: circle(0 at var(--from-x) var(--from-y));
+  }
+
+  to {
+    clip-path: circle(var(--reach) at var(--from-x) var(--from-y));
   }
 }
 

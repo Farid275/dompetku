@@ -21,7 +21,7 @@ function advice({ income, expense, left, month, progress, limit }) {
     return income ? `${Math.round((left / income) * 100)}% dari pemasukan ${monthName} berhasil disimpan.` : ''
   }
   const room = limit ? Math.min(limit - expense, left) : left
-  const until = progress.left === 1 ? 'untuk hari ini' : `per hari sampai ${progress.days} ${monthName}`
+  const until = progress.left === 1 ? 'untuk hari ini' : `per hari sampai ${progress.days}\u00a0${monthName}`
   if (room <= 0) return `Anggaran ${monthName} sudah habis terpakai.`
   const perDay = Math.floor(room / progress.left / 1000) * 1000
   return `${limit ? 'Sesuai anggaran, aman' : 'Aman'} dibelanjakan ${formatRupiah(perDay)} ${until}.`

@@ -11,6 +11,7 @@ import { CATEGORIES } from './data/categories.js'
 import { createSampleTransactions, isSample, SAMPLE_LIMITS } from './data/sample.js'
 import { useLocalStorage } from './hooks/useLocalStorage.js'
 import { useRoute } from './hooks/useRoute.js'
+import { useTheme } from './hooks/useTheme.js'
 import { downloadCSV, fromCSV, withoutDuplicates } from './lib/csv.js'
 import { monthProgress, sortByDate } from './lib/finance.js'
 import { formatSigned, monthKeyOf, toISODate } from './lib/format.js'
@@ -60,7 +61,7 @@ export default function App() {
     () => ({ sample: true, limits: SAMPLE_LIMITS }),
     cleanBudget,
   )
-  const [theme, setTheme] = useLocalStorage('dompetku:tampilan', 'light')
+  const { theme, isDark, setTheme } = useTheme()
   const [month, setMonth] = useState(() => monthKeyOf(toISODate()))
   const [filter, setFilter] = useState(NO_FILTER)
   const [dialog, setDialog] = useState(null) // null | { name: 'entry' | 'settings', initial, closing }
@@ -72,18 +73,6 @@ export default function App() {
   const thisMonth = monthKeyOf(today)
   const progress = useMemo(() => monthProgress(month, today), [month, today])
   const hasSample = useMemo(() => transactions.some(isSample), [transactions])
-
-  useEffect(() => {
-    const media = window.matchMedia('(prefers-color-scheme: dark)')
-    const apply = () => {
-      const isDark = theme === 'dark' || (theme === 'system' && media.matches)
-      document.documentElement.dataset.theme = isDark ? 'dark' : 'light'
-      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', isDark ? '#0b1220' : '#f8fafc')
-    }
-    apply()
-    media.addEventListener('change', apply)
-    return () => media.removeEventListener('change', apply)
-  }, [theme])
 
   useEffect(() => {
     if (!toast) return
@@ -121,6 +110,19 @@ export default function App() {
     if (prefersReducedMotion()) return finish()
     setDialog({ ...dialog, closing: true })
     setTimeout(finish, LEAVE_MS)
+  }
+
+  /** Tema baru menyebar sebagai lingkaran dari tombol yang ditekan. */
+  function changeTheme(next, button) {
+    const box = button.getBoundingClientRect()
+    const x = box.left + box.width / 2
+    const y = box.top + box.height / 2
+    const reach = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y))
+    const { style } = document.documentElement
+    style.setProperty('--from-x', `${x}px`)
+    style.setProperty('--from-y', `${y}px`)
+    style.setProperty('--reach', `${reach}px`)
+    transition('theme', () => setTheme(next))
   }
 
   function goToMonth(next) {
@@ -212,7 +214,13 @@ export default function App() {
 
   return (
     <>
-      <Header route={route} onAdd={() => openEntry()} onSettings={() => setDialog({ name: 'settings' })} />
+      <Header
+        route={route}
+        isDark={isDark}
+        onTheme={(e) => changeTheme(isDark ? 'light' : 'dark', e.currentTarget)}
+        onAdd={() => openEntry()}
+        onSettings={() => setDialog({ name: 'settings' })}
+      />
 
       <main className="wrap">
         <div className="page-head">
@@ -285,7 +293,7 @@ export default function App() {
           theme={theme}
           closing={dialog.closing}
           count={transactions.length}
-          onTheme={setTheme}
+          onTheme={changeTheme}
           onExport={() => downloadCSV(transactions)}
           onImport={importCSV}
           onSample={() =>
