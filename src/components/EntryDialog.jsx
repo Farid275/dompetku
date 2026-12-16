@@ -10,7 +10,7 @@ const TYPES = [
 ]
 
 /** Form tambah dan ubah. `initial` dengan id berarti mengubah transaksi yang sudah ada. */
-export default function EntryDialog({ initial, onSubmit, onDelete, onClose }) {
+export default function EntryDialog({ initial, closing, onSubmit, onDelete, onClose }) {
   const today = toISODate()
   const isEditing = Boolean(initial?.id)
   const [form, setForm] = useState(() => ({
@@ -41,9 +41,9 @@ export default function EntryDialog({ initial, onSubmit, onDelete, onClose }) {
   }
 
   return (
-    <Modal title={isEditing ? 'Ubah transaksi' : 'Catat transaksi'} onClose={onClose}>
+    <Modal title={isEditing ? 'Ubah transaksi' : 'Catat transaksi'} onClose={onClose} closing={closing}>
       <form className="entry" onSubmit={handleSubmit} noValidate>
-        <fieldset className="switch">
+        <fieldset className="switch" data-type={form.type}>
           <legend className="sr-only">Jenis transaksi</legend>
           {TYPES.map(([value, label]) => (
             <label key={value} className={value}>

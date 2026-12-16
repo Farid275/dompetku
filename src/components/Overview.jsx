@@ -2,6 +2,9 @@ import { lazy, Suspense } from 'react'
 import { getCategory } from '../data/categories.js'
 import { budgetStatus, expenseByCategory, inMonth, sumBy, totalLimit } from '../lib/finance.js'
 import { formatDay, formatMonth, formatNumber, formatRupiah } from '../lib/format.js'
+import { useInView } from '../hooks/useInView.js'
+import Amount from './Amount.jsx'
+import ChartBoundary from './ChartBoundary.jsx'
 import Icon from './Icon.jsx'
 import MonthBars from './MonthBars.jsx'
 import TransactionRow from './TransactionRow.jsx'
@@ -24,7 +27,18 @@ function advice({ income, expense, left, month, progress, limit }) {
   return `${limit ? 'Sesuai anggaran, aman' : 'Aman'} dibelanjakan ${formatRupiah(perDay)} ${until}.`
 }
 
-export default function Overview({ transactions, limits, month, thisMonth, progress, newId, onMonth, onOpen, onCategory }) {
+export default function Overview({
+  transactions,
+  limits,
+  month,
+  thisMonth,
+  progress,
+  newId,
+  onMonth,
+  onOpen,
+  onCategory,
+}) {
+  const [whereRef, whereSeen] = useInView()
   const list = inMonth(transactions, month)
   const income = sumBy(list, 'income')
   const expense = sumBy(list, 'expense')
@@ -37,10 +51,13 @@ export default function Overview({ transactions, limits, month, thisMonth, progr
     <>
       <section className="hero">
         <div className="hero-sum">
-          <p className="hero-label">{left < 0 ? 'Kurang' : 'Sisa'} bulan ini</p>
+          <p className="hero-label">
+            {left < 0 ? 'Kurang' : 'Sisa'}{' '}
+            {progress.isCurrent ? 'bulan ini' : `bulan ${formatMonth(month, { month: 'long' })}`}
+          </p>
           <p className="hero-number" style={{ '--chars': formatNumber(Math.abs(left)).length + (left < 0 ? 2.6 : 2) }}>
             <small>{left < 0 ? '−Rp' : 'Rp'}</small>
-            {formatNumber(Math.abs(left))}
+            <Amount value={Math.abs(left)} format={formatNumber} />
           </p>
           <p className="hero-advice">{advice({ income, expense, left, month, progress, limit })}</p>
           <dl className="flow">
@@ -48,32 +65,40 @@ export default function Overview({ transactions, limits, month, thisMonth, progr
               <dt>
                 <Icon name="up" size={16} /> Masuk
               </dt>
-              <dd className="income">+{formatRupiah(income)}</dd>
+              <dd className="income">
+                +<Amount value={income} format={formatRupiah} />
+              </dd>
             </div>
             <div>
               <dt>
                 <Icon name="down" size={16} /> Keluar
               </dt>
-              <dd className="expense">−{formatRupiah(expense)}</dd>
+              <dd className="expense">
+                −<Amount value={expense} format={formatRupiah} />
+              </dd>
             </div>
             <div>
               <dt>Saldo semua bulan</dt>
-              <dd>{formatRupiah(balance)}</dd>
+              <dd>
+                <Amount value={balance} format={formatRupiah} />
+              </dd>
             </div>
           </dl>
         </div>
-        <Suspense fallback={<div className="pace-wait" />}>
-          <PaceChart transactions={transactions} month={month} progress={progress} limit={limit} />
-        </Suspense>
+        <ChartBoundary>
+          <Suspense fallback={<div className="pace-wait" />}>
+            <PaceChart transactions={transactions} month={month} progress={progress} limit={limit} />
+          </Suspense>
+        </ChartBoundary>
       </section>
 
       <div className="pair">
-        <section aria-labelledby="where-title">
+        <section ref={whereRef} data-seen={whereSeen || undefined} aria-labelledby="where-title">
           <h2 id="where-title">Ke mana uangnya pergi</h2>
           {categories.length ? (
             <ul className="where">
-              {categories.map((c) => (
-                <li key={c.id}>
+              {categories.map((c, i) => (
+                <li key={c.id} data-moves style={{ '--i': i, '--move': `cat-${c.id}` }}>
                   <button type="button" onClick={() => onCategory(c.id)}>
                     <span className="where-name">
                       {getCategory(c.id).label}
@@ -109,7 +134,13 @@ export default function Overview({ transactions, limits, month, thisMonth, progr
           {list.length ? (
             <ul className="rows">
               {list.slice(0, 7).map((t) => (
-                <TransactionRow key={t.id} transaction={t} detail={formatDay(t.date)} isNew={t.id === newId} onOpen={onOpen} />
+                <TransactionRow
+                  key={t.id}
+                  transaction={t}
+                  detail={formatDay(t.date)}
+                  isNew={t.id === newId}
+                  onOpen={onOpen}
+                />
               ))}
             </ul>
           ) : (

@@ -22,6 +22,7 @@
   --warn-text: #a34d06;
 
   --radius: 8px;
+  --ease: cubic-bezier(0.22, 0.8, 0.2, 1);
   color-scheme: light;
 }
 
@@ -168,7 +169,22 @@ main.wrap {
   background: var(--surface);
   font-weight: 550;
   white-space: nowrap;
-  transition: background-color 0.15s, border-color 0.15s;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s,
+    scale 0.25s var(--ease);
+}
+
+.btn:active:not(:disabled) {
+  scale: 0.97;
+}
+
+.btn .icon {
+  transition: rotate 0.35s var(--ease);
+}
+
+.add:hover .icon {
+  rotate: 90deg;
 }
 
 .btn:hover:not(:disabled) {
@@ -196,6 +212,21 @@ main.wrap {
   height: 2.75rem;
   border-radius: var(--radius);
   color: var(--soft);
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+}
+
+.icon-btn .icon {
+  transition: translate 0.25s var(--ease);
+}
+
+.month-nav .icon-btn:first-child:hover .icon {
+  translate: -2px 0;
+}
+
+.month-nav .icon-btn:nth-child(2):hover:not(:disabled) .icon {
+  translate: 2px 0;
 }
 
 .icon-btn:hover:not(:disabled) {
@@ -209,6 +240,11 @@ main.wrap {
   text-decoration: underline;
   text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
   text-underline-offset: 0.22em;
+}
+
+button.link,
+.section-head .link {
+  padding-block: 0.2rem;
 }
 
 .link:hover {
@@ -227,6 +263,7 @@ select {
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--surface);
+  transition: border-color 0.15s;
 }
 
 select {
@@ -296,10 +333,11 @@ input[type='checkbox'] {
 }
 
 .nav a {
+  position: relative;
   display: flex;
   align-items: center;
-  border-block: 2px solid transparent;
   color: var(--soft);
+  transition: color 0.15s;
   font-weight: 500;
   text-decoration: none;
 }
@@ -309,8 +347,19 @@ input[type='checkbox'] {
 }
 
 .nav a[aria-current] {
-  border-bottom-color: var(--brand);
   color: var(--ink);
+}
+
+.nav-mark {
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 2px;
+  background: var(--brand);
+}
+
+/* hanya meluncur saat pindah halaman */
+[data-move^='page'] .nav-mark {
+  view-transition-name: nav-mark;
 }
 
 .nav .icon {
@@ -383,6 +432,29 @@ input[type='checkbox'] {
   font-size: 0.9375rem;
 }
 
+.quick-hint[data-ready] > * {
+  animation: appear 0.3s var(--ease) backwards;
+}
+
+.quick-hint[data-ready] > :nth-child(2) {
+  animation-delay: 40ms;
+}
+
+.quick-hint[data-ready] > :nth-child(3) {
+  animation-delay: 80ms;
+}
+
+.quick-hint[data-ready] > :nth-child(n + 4) {
+  animation-delay: 120ms;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    translate: 0 -4px;
+  }
+}
+
 .quick-hint > .income,
 .quick-hint > .expense {
   font-weight: 600;
@@ -448,10 +520,12 @@ input[type='checkbox'] {
   border-bottom: 1px solid var(--line);
 }
 
+.flow dt .icon {
+  margin-right: 0.25rem;
+  vertical-align: -0.14em;
+}
+
 .flow dt {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
   color: var(--soft);
 }
 
@@ -501,6 +575,34 @@ input[type='checkbox'] {
   min-height: 22rem;
 }
 
+/* garisnya tergambar dari tanggal 1 ke kanan, lalu titik hari ini muncul */
+.pace-plot .recharts-line,
+.pace-plot .recharts-area {
+  animation: draw 0.95s cubic-bezier(0.5, 0.1, 0.2, 1) backwards;
+}
+
+.pace-plot .recharts-reference-dot {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pop 0.4s cubic-bezier(0.3, 1.6, 0.5, 1) 0.62s backwards;
+}
+
+@keyframes draw {
+  from {
+    clip-path: inset(-10% 100% -10% 0);
+  }
+
+  to {
+    clip-path: inset(-10% -2% -10% 0);
+  }
+}
+
+@keyframes pop {
+  from {
+    transform: scale(0);
+  }
+}
+
 .pace-plot :focus {
   outline: none;
 }
@@ -547,10 +649,11 @@ input[type='checkbox'] {
   color: var(--brand);
 }
 
+.flag .icon {
+  vertical-align: -0.16em;
+}
+
 .flag {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
   color: var(--warn-text);
   font-size: 0.875rem;
 }
@@ -577,7 +680,20 @@ input[type='checkbox'] {
   height: 100%;
   border-radius: inherit;
   background: var(--brand);
-  transition: width 0.4s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition: width 0.5s var(--ease);
+}
+
+[aria-labelledby='where-title']:not([data-seen]) .track span {
+  width: 0 !important;
+}
+
+[aria-labelledby='where-title'] .track span {
+  transition: width 0.7s var(--ease) calc(var(--i) * 45ms);
+}
+
+.where-name,
+.row-note {
+  transition: color 0.15s;
 }
 
 /* ---------- baris transaksi ---------- */
@@ -655,6 +771,10 @@ input[type='checkbox'] {
   line-height: 1.35;
 }
 
+.months button {
+  transition: background-color 0.15s;
+}
+
 .months button:hover {
   background: var(--tint);
 }
@@ -680,6 +800,11 @@ input[type='checkbox'] {
   left: 50%;
   width: min(1.75rem, 44%);
   translate: -50% 0;
+  transition: height 0.7s var(--ease) calc(var(--i) * 55ms);
+}
+
+.months:not([data-seen]) .bar {
+  height: 0 !important;
 }
 
 .bar.in {
@@ -890,7 +1015,19 @@ input[type='checkbox'] {
   height: 100%;
   border-radius: inherit;
   background: var(--brand);
-  transition: width 0.4s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition:
+    width 0.5s var(--ease),
+    background-color 0.3s;
+}
+
+.budget .meter-fill {
+  animation: fill 0.7s var(--ease) calc(var(--i, 0) * 40ms) backwards;
+}
+
+@keyframes fill {
+  from {
+    width: 0;
+  }
 }
 
 .meter.near .meter-fill {
@@ -929,7 +1066,38 @@ input[type='checkbox'] {
 }
 
 .modal[open] {
-  animation: rise 0.22s cubic-bezier(0.2, 0.7, 0.2, 1);
+  animation: rise 0.3s var(--ease);
+}
+
+.modal[open]::backdrop {
+  animation: fade 0.3s ease-out;
+}
+
+.modal[data-closing] {
+  animation: sink 0.18s ease-in forwards;
+}
+
+.modal[data-closing]::backdrop {
+  animation: fade-out 0.18s ease-in forwards;
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes sink {
+  to {
+    opacity: 0;
+    translate: 0 10px;
+  }
 }
 
 @keyframes rise {
@@ -998,6 +1166,22 @@ input[type='checkbox'] {
   grid-column: 1 / -1;
 }
 
+.switch::after {
+  content: '';
+  grid-column: 1;
+  height: 2px;
+  margin-top: -1px;
+  background: var(--out);
+  transition:
+    translate 0.32s var(--ease),
+    background-color 0.32s;
+}
+
+.switch[data-type='income']::after {
+  translate: 100% 0;
+  background: var(--in);
+}
+
 .switch {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -1019,19 +1203,16 @@ input[type='checkbox'] {
   display: grid;
   place-items: center;
   min-height: 2.75rem;
-  margin-bottom: -1px;
-  border-bottom: 2px solid transparent;
   color: var(--soft);
   font-weight: 550;
+  transition: color 0.2s;
 }
 
 .switch .expense input:checked + span {
-  border-color: var(--out);
   color: var(--out-text);
 }
 
 .switch .income input:checked + span {
-  border-color: var(--in);
   color: var(--in-text);
 }
 
@@ -1080,6 +1261,15 @@ input[type='checkbox'] {
   padding: 0 0.85rem;
   border: 1px solid var(--line);
   border-radius: var(--radius);
+  transition:
+    background-color 0.18s,
+    border-color 0.18s,
+    color 0.18s,
+    scale 0.25s var(--ease);
+}
+
+.choices label:active span {
+  scale: 0.96;
 }
 
 .choices label:hover span {
@@ -1172,7 +1362,11 @@ input[type='checkbox'] {
   color: #f8fafc;
   box-shadow: 0 8px 28px rgb(15 23 42 / 0.22);
   pointer-events: auto;
-  animation: rise 0.22s cubic-bezier(0.2, 0.7, 0.2, 1);
+  animation: rise 0.35s var(--ease);
+}
+
+.toast[data-closing] {
+  animation: sink 0.18s ease-in forwards;
 }
 
 [data-theme='dark'] .toast {
@@ -1273,7 +1467,6 @@ input[type='checkbox'] {
     justify-content: center;
     gap: 0.15rem;
     height: 4rem;
-    border: 0;
     font-size: 0.8125rem;
   }
 
@@ -1284,6 +1477,15 @@ input[type='checkbox'] {
 
   .nav .icon {
     display: block;
+    transition: translate 0.3s var(--ease);
+  }
+
+  .nav a[aria-current] .icon {
+    translate: 0 -1px;
+  }
+
+  .nav-mark {
+    inset: -1px 25% auto;
   }
 
   .add {
@@ -1419,6 +1621,23 @@ input[type='checkbox'] {
     border-radius: 14px 14px 0 0;
   }
 
+  .modal[open] {
+    animation: sheet-in 0.38s var(--ease);
+  }
+
+  .modal[data-closing] {
+    animation: sheet-out 0.18s ease-in forwards;
+  }
+
+  /* bilah bawah tetap di atas baris yang sedang bergerak */
+  .nav {
+    view-transition-name: nav;
+  }
+
+  .add {
+    view-transition-name: add;
+  }
+
   .modal-body {
     padding: 0.9rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom, 0px));
   }
@@ -1431,6 +1650,122 @@ input[type='checkbox'] {
   .toast-area {
     bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
   }
+}
+
+@keyframes sheet-in {
+  from {
+    translate: 0 100%;
+  }
+}
+
+@keyframes sheet-out {
+  to {
+    translate: 0 100%;
+  }
+}
+
+/* ---------- gerakan antar tampilan ----------
+   data-move diisi oleh lib/transition.js selama perpindahan berlangsung. */
+
+.toast-area {
+  view-transition-name: toast;
+}
+
+/* klik selama gerakan langsung diteruskan ke halaman, tidak menunggu selesai */
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-group(nav) {
+  z-index: 2;
+}
+
+::view-transition-group(add),
+::view-transition-group(nav-mark) {
+  z-index: 3;
+}
+
+::view-transition-group(toast) {
+  z-index: 4;
+}
+
+::view-transition-group(*) {
+  animation-duration: 0.32s;
+  animation-timing-function: var(--ease);
+}
+
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: 0.22s;
+}
+
+/* bilah bawah dan pesan selalu padat, baris yang lewat di belakangnya tidak tembus */
+::view-transition-old(nav),
+::view-transition-old(add),
+::view-transition-old(toast) {
+  display: none;
+}
+
+::view-transition-new(nav),
+::view-transition-new(add),
+::view-transition-new(toast) {
+  animation: none;
+}
+
+/* pindah halaman: isi bergeser searah urutan menu */
+[data-move^='page'] .view {
+  view-transition-name: view;
+}
+
+[data-move^='page']::view-transition-old(view) {
+  animation: leave 0.14s ease-in both;
+}
+
+[data-move^='page']::view-transition-new(view) {
+  animation: arrive 0.3s var(--ease) 0.06s both;
+}
+
+/* pindah bulan: hanya judulnya yang bergeser, angka dan batang berubah di tempat */
+[data-move^='month'] .month h1 {
+  view-transition-name: month;
+}
+
+[data-move^='month']::view-transition-old(month) {
+  width: auto;
+  animation: leave 0.14s ease-in both;
+}
+
+[data-move^='month']::view-transition-new(month) {
+  width: auto;
+  animation: arrive 0.3s var(--ease) 0.06s both;
+}
+
+[data-move$='next'] {
+  --shift: 20px;
+}
+
+[data-move$='prev'] {
+  --shift: -20px;
+}
+
+@keyframes leave {
+  to {
+    opacity: 0;
+    translate: calc(var(--shift) * -0.6) 0;
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    translate: var(--shift) 0;
+  }
+}
+
+/* tambah, ubah, hapus: baris lain bergeser memberi tempat */
+[data-move='data'] [data-moves],
+[data-move^='month'] .where [data-moves] {
+  view-transition-name: var(--move);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -29,7 +29,7 @@ export default function QuickEntry({ onSubmit, onOpenForm }) {
         onChange={(e) => setText(e.target.value)}
         aria-describedby="quick-hint"
       />
-      <p id="quick-hint" className="quick-hint" aria-live="polite">
+      <p id="quick-hint" className="quick-hint" data-ready={entry ? '' : undefined} aria-live="polite">
         {entry ? (
           <>
             <span className={entry.type}>{formatSigned(entry.type, entry.amount)}</span>

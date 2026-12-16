@@ -1,5 +1,15 @@
 import { useState } from 'react'
-import { Area, ComposedChart, Line, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import {
+  Area,
+  ComposedChart,
+  Line,
+  ReferenceDot,
+  ReferenceLine,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts'
 import { cumulativeExpense, niceTicks } from '../lib/finance.js'
 import { formatCompact, formatMonth, formatRupiah, shiftMonth } from '../lib/format.js'
 
@@ -55,7 +65,7 @@ export default function PaceChart({ transactions, month, progress, limit }) {
           )}
         </p>
       </figcaption>
-      <div className="pace-plot">
+      <div className="pace-plot" key={month}>
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart
             data={data}
@@ -91,7 +101,11 @@ export default function PaceChart({ transactions, month, progress, limit }) {
                 label={{ value: 'Batas anggaran', position: 'insideTopLeft', fill: 'var(--warn-text)', fontSize: 13 }}
               />
             )}
-            <Tooltip content={() => null} cursor={{ stroke: 'var(--soft)', strokeWidth: 1 }} isAnimationActive={false} />
+            <Tooltip
+              content={() => null}
+              cursor={{ stroke: 'var(--soft)', strokeWidth: 1 }}
+              isAnimationActive={false}
+            />
             <Line
               type="stepAfter"
               dataKey="before"
@@ -113,7 +127,14 @@ export default function PaceChart({ transactions, month, progress, limit }) {
               isAnimationActive={false}
             />
             {progress.isCurrent && (
-              <ReferenceDot x={progress.elapsed} y={today.now} r={5} fill="var(--accent)" stroke="var(--bg)" strokeWidth={2} />
+              <ReferenceDot
+                x={progress.elapsed}
+                y={today.now}
+                r={5}
+                fill="var(--accent)"
+                stroke="var(--bg)"
+                strokeWidth={2}
+              />
             )}
           </ComposedChart>
         </ResponsiveContainer>

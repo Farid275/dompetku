@@ -8,6 +8,9 @@ import TransactionRow from './TransactionRow.jsx'
 
 export const NO_FILTER = { search: '', type: 'all', category: 'all', allMonths: false }
 
+// di atas jumlah ini baris tidak dianimasikan satu per satu, supaya tetap ringan
+const MAX_MOVING = 60
+
 function groupByDate(list) {
   const groups = new Map()
   for (const t of list) {
@@ -33,6 +36,7 @@ export default function Ledger({ transactions, month, filter, newId, onFilter, o
 
   const income = sumBy(list, 'income')
   const expense = sumBy(list, 'expense')
+  const moves = list.length <= MAX_MOVING
   const isFiltered = Boolean(search.trim()) || type !== 'all' || category !== 'all'
 
   return (
@@ -101,10 +105,12 @@ export default function Ledger({ transactions, month, filter, newId, onFilter, o
         <div className="ledger">
           {groupByDate(list).map(([date, rows]) => (
             <section key={date} className="day" aria-label={formatDay(date)}>
-              <h2>{formatDay(date)}</h2>
+              <h2 data-moves={moves || undefined} style={{ '--move': `day-${date}` }}>
+                {formatDay(date)}
+              </h2>
               <ul className="rows">
                 {rows.map((t) => (
-                  <TransactionRow key={t.id} transaction={t} isNew={t.id === newId} onOpen={onOpen} />
+                  <TransactionRow key={t.id} transaction={t} isNew={t.id === newId} moves={moves} onOpen={onOpen} />
                 ))}
               </ul>
             </section>

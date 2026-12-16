@@ -8,7 +8,12 @@ export default function MonthTitle({ month, thisMonth, onChange }) {
     <div className="month">
       <h1 aria-live="polite">{formatMonth(month)}</h1>
       <div className="month-nav">
-        <button type="button" className="icon-btn" onClick={() => onChange(shiftMonth(month, -1))} aria-label="Bulan sebelumnya">
+        <button
+          type="button"
+          className="icon-btn"
+          onClick={() => onChange(shiftMonth(month, -1))}
+          aria-label="Bulan sebelumnya"
+        >
           <Icon name="left" />
         </button>
         <button

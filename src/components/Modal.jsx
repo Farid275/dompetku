@@ -2,20 +2,26 @@ import { useEffect, useRef } from 'react'
 import Icon from './Icon.jsx'
 
 /** Dialog bawaan browser: fokus terkunci di dalam, Esc menutup. Di HP tampil dari bawah. */
-export default function Modal({ title, onClose, children }) {
+export default function Modal({ title, closing, onClose, children }) {
   const ref = useRef(null)
 
   useEffect(() => {
     const dialog = ref.current
+    const opener = document.activeElement
     if (!dialog.open) dialog.showModal()
     dialog.querySelector('[data-autofocus]')?.focus()
-    return () => dialog.close()
+    return () => {
+      dialog.close()
+      // elemennya bisa sudah hilang, misalnya baris yang baru dihapus
+      if (opener?.isConnected) opener.focus({ preventScroll: true })
+    }
   }, [])
 
   return (
     <dialog
       ref={ref}
       className="modal"
+      data-closing={closing || undefined}
       aria-labelledby="modal-title"
       onCancel={(e) => {
         e.preventDefault()

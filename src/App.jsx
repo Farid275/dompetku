@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import Budget from './components/Budget.jsx'
 import EntryDialog from './components/EntryDialog.jsx'
 import Header from './components/Header.jsx'
@@ -7,34 +7,64 @@ import MonthTitle from './components/MonthTitle.jsx'
 import Overview from './components/Overview.jsx'
 import QuickEntry from './components/QuickEntry.jsx'
 import SettingsDialog from './components/SettingsDialog.jsx'
+import { CATEGORIES } from './data/categories.js'
 import { createSampleTransactions, isSample, SAMPLE_LIMITS } from './data/sample.js'
 import { useLocalStorage } from './hooks/useLocalStorage.js'
 import { useRoute } from './hooks/useRoute.js'
 import { downloadCSV, fromCSV, withoutDuplicates } from './lib/csv.js'
 import { monthProgress, sortByDate } from './lib/finance.js'
 import { formatSigned, monthKeyOf, toISODate } from './lib/format.js'
+import { prefersReducedMotion, transition } from './lib/transition.js'
 
 const TOAST_MS = 7000
+const LEAVE_MS = 180 // sama dengan lama animasi menutup di index.css
 
 function newId() {
   return crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(16).slice(2)}`
 }
 
-/** Versi pertama aplikasi memakai data contoh lain ('sample-'). Kalau belum tersentuh, perbarui. */
-function refreshOldSample(stored) {
-  if (!Array.isArray(stored)) return createSampleTransactions()
-  const untouched = stored.length > 0 && stored.every((t) => t.id.startsWith('sample-'))
-  return untouched ? createSampleTransactions() : stored
+function isTransaction(t) {
+  return (
+    typeof t?.id === 'string' &&
+    t.type in CATEGORIES &&
+    typeof t.category === 'string' &&
+    Number.isFinite(t.amount) &&
+    /^\d{4}-\d{2}-\d{2}$/.test(t.date) &&
+    typeof t.note === 'string'
+  )
+}
+
+/** Buang baris yang rusak, dan perbarui data contoh dari versi pertama ('sample-') yang belum tersentuh. */
+function cleanTransactions(stored) {
+  if (!Array.isArray(stored)) throw new Error('bukan daftar transaksi')
+  const list = stored.filter(isTransaction)
+  const isOldSample = list.length > 0 && list.every((t) => t.id.startsWith('sample-'))
+  return isOldSample ? createSampleTransactions() : list
+}
+
+function cleanBudget(stored) {
+  if (typeof stored?.limits !== 'object' || stored.limits === null) throw new Error('bukan anggaran')
+  const limits = Object.entries(stored.limits).filter(([, limit]) => Number.isFinite(limit))
+  return { sample: Boolean(stored.sample), limits: Object.fromEntries(limits) }
 }
 
 export default function App() {
   const route = useRoute()
-  const [transactions, setTransactions] = useLocalStorage('dompetku:transactions', createSampleTransactions, refreshOldSample)
-  const [budget, setBudget] = useLocalStorage('dompetku:budget', () => ({ sample: true, limits: SAMPLE_LIMITS }))
+  const [transactions, setTransactions] = useLocalStorage(
+    'dompetku:transactions',
+    createSampleTransactions,
+    cleanTransactions,
+  )
+  const [budget, setBudget] = useLocalStorage(
+    'dompetku:budget',
+    () => ({ sample: true, limits: SAMPLE_LIMITS }),
+    cleanBudget,
+  )
   const [theme, setTheme] = useLocalStorage('dompetku:tampilan', 'light')
   const [month, setMonth] = useState(() => monthKeyOf(toISODate()))
   const [filter, setFilter] = useState(NO_FILTER)
-  const [dialog, setDialog] = useState(null) // null | { name: 'entry', initial } | { name: 'settings' }
+  const [dialog, setDialog] = useState(null) // null | { name: 'entry' | 'settings', initial, closing }
+  const isClosing = useRef(false)
   const [toast, setToast] = useState(null) // { message, undo }
   const [newEntryId, setNewEntryId] = useState(null)
 
@@ -57,7 +87,9 @@ export default function App() {
 
   useEffect(() => {
     if (!toast) return
-    const timer = setTimeout(() => setToast(null), TOAST_MS)
+    const timer = toast.leaving
+      ? setTimeout(() => setToast(null), LEAVE_MS)
+      : setTimeout(() => setToast({ ...toast, leaving: true }), TOAST_MS)
     return () => clearTimeout(timer)
   }, [toast])
 
@@ -67,33 +99,64 @@ export default function App() {
       if (e.key.toLowerCase() !== 'n' || e.metaKey || e.ctrlKey || e.altKey) return
       if (e.target.closest?.('input, select, textarea, dialog')) return
       e.preventDefault()
-      setDialog({ name: 'entry' })
+      setDialog((d) => d ?? { name: 'entry' })
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
-  /** Ganti seluruh data sambil menyiapkan tombol "Batalkan". */
-  function commit(next, message, nextBudget = budget) {
+  /** Tutup dialog dengan animasinya dulu, baru jalankan `then`. Klik ganda diabaikan. */
+  function closeDialog(then) {
+    if (isClosing.current) return
+    const finish = () => {
+      isClosing.current = false
+      if (!then) return setDialog(null)
+      transition('data', () => {
+        setDialog(null)
+        then()
+      })
+    }
+    if (!dialog) return then && transition('data', then)
+    isClosing.current = true
+    if (prefersReducedMotion()) return finish()
+    setDialog({ ...dialog, closing: true })
+    setTimeout(finish, LEAVE_MS)
+  }
+
+  function goToMonth(next) {
+    if (next === month) return
+    transition(next > month ? 'month-next' : 'month-prev', () => setMonth(next))
+  }
+
+  /** Ganti seluruh data sambil menyiapkan tombol "Batalkan". `also` ikut dijalankan bersamaan. */
+  function commit(next, message, { nextBudget = budget, also } = {}) {
     const before = { transactions, budget }
-    setTransactions(sortByDate(next))
-    if (nextBudget !== budget) setBudget(nextBudget)
-    setDialog(null)
-    setToast({
-      message,
-      undo() {
+    const undo = () =>
+      transition('data', () => {
         setTransactions(before.transactions)
         if (nextBudget !== before.budget) setBudget(before.budget)
         setToast(null)
-      },
+      })
+    closeDialog(() => {
+      setTransactions(sortByDate(next))
+      if (nextBudget !== budget) setBudget(nextBudget)
+      setToast({ id: newId(), message, undo })
+      also?.()
     })
   }
 
   function addEntry(data) {
     const entry = { ...data, id: newId() }
-    commit([entry, ...transactions], `${entry.note || 'Transaksi'} ${formatSigned(entry.type, entry.amount)} tersimpan.`)
-    setNewEntryId(entry.id)
-    setMonth(monthKeyOf(entry.date))
+    commit(
+      [entry, ...transactions],
+      `${entry.note || 'Transaksi'} ${formatSigned(entry.type, entry.amount)} tersimpan.`,
+      {
+        also() {
+          setNewEntryId(entry.id)
+          setMonth(monthKeyOf(entry.date))
+        },
+      },
+    )
   }
 
   function saveEntry(data) {
@@ -103,8 +166,8 @@ export default function App() {
     commit(
       transactions.map((t) => (t.id === data.id ? { ...data, id } : t)),
       'Perubahan tersimpan.',
+      { also: () => setNewEntryId(id) },
     )
-    setNewEntryId(id)
   }
 
   function removeEntry(entry) {
@@ -118,7 +181,7 @@ export default function App() {
     commit(
       transactions.filter((t) => !isSample(t)),
       'Data contoh dihapus. Sekarang giliran datamu.',
-      budget.sample ? { sample: false, limits: {} } : budget,
+      { nextBudget: budget.sample ? { sample: false, limits: {} } : budget },
     )
   }
 
@@ -128,8 +191,16 @@ export default function App() {
     const notes = [`${fresh.length} transaksi diimpor.`]
     if (rows.length > fresh.length) notes.push(`${rows.length - fresh.length} sudah ada.`)
     if (skipped) notes.push(`${skipped} baris tidak terbaca.`)
-    commit([...fresh.map((t) => ({ ...t, id: newId() })), ...transactions], notes.join(' '))
-    if (fresh.length) setMonth(fresh.map((t) => monthKeyOf(t.date)).sort().at(-1))
+    commit([...fresh.map((t) => ({ ...t, id: newId() })), ...transactions], notes.join(' '), {
+      also: () =>
+        fresh.length &&
+        setMonth(
+          fresh
+            .map((t) => monthKeyOf(t.date))
+            .sort()
+            .at(-1),
+        ),
+    })
   }
 
   function setLimit(category, value) {
@@ -145,42 +216,50 @@ export default function App() {
 
       <main className="wrap">
         <div className="page-head">
-          <MonthTitle month={month} thisMonth={thisMonth} onChange={setMonth} />
+          <MonthTitle month={month} thisMonth={thisMonth} onChange={goToMonth} />
           {route !== 'anggaran' && <QuickEntry onSubmit={addEntry} onOpenForm={openEntry} />}
         </div>
 
-        {route === 'ringkasan' && (
-          <Overview
-            transactions={transactions}
-            limits={budget.limits}
-            month={month}
-            thisMonth={thisMonth}
-            progress={progress}
-            newId={newEntryId}
-            onMonth={(key) => {
-              setMonth(key)
-              window.scrollTo({ top: 0 })
-            }}
-            onOpen={openEntry}
-            onCategory={(category) => {
-              setFilter({ ...NO_FILTER, category })
-              window.location.hash = '#/transaksi'
-            }}
-          />
-        )}
-        {route === 'transaksi' && (
-          <Ledger
-            transactions={transactions}
-            month={month}
-            filter={filter}
-            newId={newEntryId}
-            onFilter={setFilter}
-            onOpen={openEntry}
-          />
-        )}
-        {route === 'anggaran' && (
-          <Budget transactions={transactions} limits={budget.limits} month={month} progress={progress} onLimit={setLimit} />
-        )}
+        <div className="view">
+          {route === 'ringkasan' && (
+            <Overview
+              transactions={transactions}
+              limits={budget.limits}
+              month={month}
+              thisMonth={thisMonth}
+              progress={progress}
+              newId={newEntryId}
+              onMonth={(key) => {
+                goToMonth(key)
+                window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' })
+              }}
+              onOpen={openEntry}
+              onCategory={(category) => {
+                setFilter({ ...NO_FILTER, category })
+                window.location.hash = '#/transaksi'
+              }}
+            />
+          )}
+          {route === 'transaksi' && (
+            <Ledger
+              transactions={transactions}
+              month={month}
+              filter={filter}
+              newId={newEntryId}
+              onFilter={setFilter}
+              onOpen={openEntry}
+            />
+          )}
+          {route === 'anggaran' && (
+            <Budget
+              transactions={transactions}
+              limits={budget.limits}
+              month={month}
+              progress={progress}
+              onLimit={setLimit}
+            />
+          )}
+        </div>
 
         {hasSample && (
           <p className="sample-note">
@@ -195,29 +274,33 @@ export default function App() {
       {dialog?.name === 'entry' && (
         <EntryDialog
           initial={dialog.initial}
+          closing={dialog.closing}
           onSubmit={saveEntry}
           onDelete={removeEntry}
-          onClose={() => setDialog(null)}
+          onClose={() => closeDialog()}
         />
       )}
       {dialog?.name === 'settings' && (
         <SettingsDialog
           theme={theme}
+          closing={dialog.closing}
           count={transactions.length}
           onTheme={setTheme}
           onExport={() => downloadCSV(transactions)}
           onImport={importCSV}
           onSample={() =>
-            commit(createSampleTransactions(), 'Diganti dengan data contoh.', { sample: true, limits: SAMPLE_LIMITS })
+            commit(createSampleTransactions(), 'Diganti dengan data contoh.', {
+              nextBudget: { sample: true, limits: SAMPLE_LIMITS },
+            })
           }
-          onClear={() => commit([], 'Semua data dihapus.', { sample: false, limits: {} })}
-          onClose={() => setDialog(null)}
+          onClear={() => commit([], 'Semua data dihapus.', { nextBudget: { sample: false, limits: {} } })}
+          onClose={() => closeDialog()}
         />
       )}
 
       <div className="toast-area" role="status">
         {toast && (
-          <div className="toast">
+          <div className="toast" key={toast.id} data-closing={toast.leaving || undefined}>
             <span>{toast.message}</span>
             <button type="button" onClick={toast.undo}>
               Batalkan

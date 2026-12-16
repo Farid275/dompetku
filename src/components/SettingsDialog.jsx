@@ -7,7 +7,17 @@ const THEMES = [
   ['system', 'Ikuti perangkat'],
 ]
 
-export default function SettingsDialog({ theme, count, onTheme, onExport, onImport, onSample, onClear, onClose }) {
+export default function SettingsDialog({
+  theme,
+  count,
+  closing,
+  onTheme,
+  onExport,
+  onImport,
+  onSample,
+  onClear,
+  onClose,
+}) {
   const file = useRef(null)
   const [error, setError] = useState('')
 
@@ -23,7 +33,7 @@ export default function SettingsDialog({ theme, count, onTheme, onExport, onImpo
   }
 
   return (
-    <Modal title="Pengaturan dan data" onClose={onClose}>
+    <Modal title="Pengaturan dan data" onClose={onClose} closing={closing}>
       <fieldset className="field">
         <legend>Tampilan</legend>
         <div className="choices">
@@ -39,7 +49,8 @@ export default function SettingsDialog({ theme, count, onTheme, onExport, onImpo
       <div className="data">
         <h3>Data</h3>
         <p>
-          {count} transaksi tersimpan di browser ini saja dan tidak dikirim ke mana pun. Ekspor sesekali supaya punya cadangan.
+          {count} transaksi tersimpan di browser ini saja dan tidak dikirim ke mana pun. Ekspor sesekali supaya punya
+          cadangan.
         </p>
         <ul>
           <li>

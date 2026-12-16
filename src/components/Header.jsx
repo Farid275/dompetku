@@ -17,7 +17,8 @@ export default function Header({ route, onAdd, onSettings }) {
           {LINKS.map(([id, label]) => (
             <a key={id} href={`#/${id}`} aria-current={route === id ? 'page' : undefined}>
               <Icon name={id} />
-              {label}
+              <span>{label}</span>
+              {route === id && <i className="nav-mark" />}
             </a>
           ))}
         </nav>

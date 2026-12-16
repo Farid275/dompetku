@@ -14,6 +14,7 @@ Catat uang masuk dan keluar dengan satu kalimat, lalu lihat sisa uangmu bulan in
 - **Anggaran per kategori**: batas langsung diketik di tabel, dengan peringatan saat hampir habis atau terlewati.
 - **Transaksi**: dikelompokkan per tanggal, bisa dicari, disaring, diubah, dan dihapus. Semua perubahan bisa dibatalkan.
 - **Ekspor dan impor CSV**: berkas yang sama aman diimpor dua kali, tidak ada data yang dobel.
+- **Gerakan halus**: pindah halaman, pindah bulan, serta tambah dan hapus transaksi memakai View Transitions API tanpa pustaka tambahan, dan mati sendiri kalau perangkat meminta gerakan dikurangi.
 - **Mode terang dan gelap**, navigasi bawah di HP, dan bisa dipakai dengan keyboard (`N` untuk mencatat).
 
 ## Warna
@@ -64,12 +65,13 @@ Tidak perlu environment variable atau aturan pengalihan halaman.
 src/
 ├── App.jsx           # state utama, simpan, hapus, batalkan
 ├── components/       # halaman (Overview, Ledger, Budget) dan bagiannya
-├── hooks/            # useLocalStorage, useRoute
+├── hooks/            # useLocalStorage, useRoute, useInView
 ├── lib/
 │   ├── parse.js      # kalimat -> transaksi
 │   ├── finance.js    # perhitungan bulanan dan anggaran
 │   ├── csv.js        # ekspor dan impor
-│   └── format.js     # Rupiah dan tanggal
+│   ├── format.js     # Rupiah dan tanggal
+│   └── transition.js # gerakan antar tampilan
 └── data/             # kategori dan data contoh
 test/                 # tes untuk lib/
 ```

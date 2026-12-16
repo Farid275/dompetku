@@ -1,6 +1,7 @@
 import { CATEGORIES } from '../data/categories.js'
 import { budgetStatus, expenseByCategory, inMonth, totalLimit } from '../lib/finance.js'
 import { formatRupiah } from '../lib/format.js'
+import Amount from './Amount.jsx'
 import Icon from './Icon.jsx'
 import MoneyInput from './MoneyInput.jsx'
 
@@ -38,13 +39,17 @@ export default function Budget({ transactions, limits, month, progress, onLimit 
         {limit ? (
           <>
             <p>
-              <b>{formatRupiah(spent)}</b> terpakai dari {formatRupiah(limit)}
+              <b>
+                <Amount value={spent} format={formatRupiah} />
+              </b>{' '}
+              terpakai dari {formatRupiah(limit)}
             </p>
             <Remaining spent={spent} limit={limit} />
             <Meter spent={spent} limit={limit} elapsed={elapsed} />
             {elapsed !== null && (
               <p className="budget-note">
-                Garis tegak menandai hari ini. Kalau isian sudah melewatinya, belanjamu lebih cepat dari berjalannya bulan.
+                Garis tegak menandai hari ini. Kalau isian sudah melewatinya, belanjamu lebih cepat dari berjalannya
+                bulan.
               </p>
             )}
           </>
@@ -54,10 +59,10 @@ export default function Budget({ transactions, limits, month, progress, onLimit 
       </div>
 
       <ul className="budget-list">
-        {CATEGORIES.expense.map((c) => {
+        {CATEGORIES.expense.map((c, i) => {
           const used = spentBy.get(c.id) ?? 0
           return (
-            <li key={c.id}>
+            <li key={c.id} style={{ '--i': i }}>
               <span className="budget-name">{c.label}</span>
               <span className="budget-used">{formatRupiah(used)} terpakai</span>
               <label className="budget-limit">

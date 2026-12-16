@@ -1,3 +1,4 @@
+import { useInView } from '../hooks/useInView.js'
 import { inMonth, sumBy } from '../lib/finance.js'
 import { formatCompact, formatMonth, formatRupiah, shiftMonth } from '../lib/format.js'
 
@@ -5,6 +6,7 @@ const COUNT = 6
 
 /** Enam bulan terakhir: masuk ke atas garis, keluar ke bawah. Klik untuk membuka bulannya. */
 export default function MonthBars({ transactions, month, thisMonth, onSelect }) {
+  const [ref, seen] = useInView()
   const rows = Array.from({ length: COUNT }, (_, i) => {
     const key = shiftMonth(thisMonth, i - COUNT + 1)
     const list = inMonth(transactions, key)
@@ -18,7 +20,7 @@ export default function MonthBars({ transactions, month, thisMonth, onSelect }) 
   const average = finished.reduce((a, r) => a + r.income - r.expense, 0) / finished.length
 
   return (
-    <section className="months" aria-labelledby="months-title">
+    <section ref={ref} className="months" data-seen={seen || undefined} aria-labelledby="months-title">
       <h2 id="months-title">
         {!finished.length
           ? 'Enam bulan terakhir'
@@ -27,10 +29,10 @@ export default function MonthBars({ transactions, month, thisMonth, onSelect }) 
             : `Rata-rata kurang ${formatRupiah(Math.round(-average / 1000) * 1000)} tiap bulan`}
       </h2>
       <ul style={{ '--split': `${(top / total) * 100}%` }}>
-        {rows.map((r) => {
+        {rows.map((r, i) => {
           const net = r.income - r.expense
           return (
-            <li key={r.key}>
+            <li key={r.key} style={{ '--i': i }}>
               <button
                 type="button"
                 onClick={() => onSelect(r.key)}
