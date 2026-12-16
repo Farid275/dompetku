@@ -1,5 +1,7 @@
 # Dompetku
 
+**[Buka aplikasinya](https://farid275.github.io/dompetku/)**
+
 Catat uang masuk dan keluar dengan satu kalimat, lalu lihat sisa uangmu bulan ini. Dibuat dengan **React** dan **Vite**, tanpa backend: semua data tersimpan di browser (localStorage).
 
 ![Tampilan Dompetku](docs/screenshot.png)
@@ -52,7 +54,7 @@ npm test
 | Hosting | Pengaturan |
 | --- | --- |
 | Vercel / Netlify / Cloudflare Pages | Build command `npm run build`, output directory `dist` |
-| GitHub Pages | Terbitkan isi folder `dist` |
+| GitHub Pages | `npm run deploy` (mengirim `dist` ke branch `gh-pages`) |
 
 Tidak perlu environment variable atau aturan pengalihan halaman.
 
