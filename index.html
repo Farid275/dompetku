@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Dompetku — catat uang masuk dan keluar</title>
+    <meta name="description" content="Catat uang masuk dan keluar dengan satu kalimat, lalu lihat sisa uangmu bulan ini. Datanya tersimpan di browser kamu sendiri." />
+    <meta name="theme-color" content="#f8fafc" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="id_ID" />
+    <meta property="og:title" content="Dompetku" />
+    <meta property="og:description" content="Catat uang masuk dan keluar dengan satu kalimat, lalu lihat sisa uangmu bulan ini." />
+    <meta property="og:url" content="https://farid275.github.io/dompetku/" />
+    <meta property="og:image" content="https://farid275.github.io/dompetku/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="canonical" href="https://farid275.github.io/dompetku/" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <script>
+      // pasang tema sebelum halaman digambar, supaya mode gelap tidak berkedip putih
+      try {
+        var t = JSON.parse(localStorage.getItem('dompetku:tampilan'))
+        if (t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches))
+          document.documentElement.dataset.theme = 'dark'
+      } catch (e) {}
+    </script>
+    <script type="module" crossorigin src="./assets/index-Bc0mQQVN.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-Bpt3nF7R.css">
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>Dompetku membutuhkan JavaScript. Aktifkan dulu di pengaturan browser kamu.</noscript>
+  </body>
+</html>
