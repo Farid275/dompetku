@@ -37,7 +37,6 @@ export default function MonthBars({ transactions, month, thisMonth, onSelect }) 
                 type="button"
                 onClick={() => onSelect(r.key)}
                 aria-current={r.key === month ? 'true' : undefined}
-                aria-label={`${formatMonth(r.key)}: masuk ${formatRupiah(r.income)}, keluar ${formatRupiah(r.expense)}`}
               >
                 <span className="bars">
                   <span className="bar in" style={{ height: `${(r.income / total) * 100}%` }} />
@@ -47,6 +46,9 @@ export default function MonthBars({ transactions, month, thisMonth, onSelect }) 
                 <span className="bar-net">
                   {net > 0 ? '+' : net < 0 ? '−' : ''}
                   {formatCompact(Math.abs(net))}
+                </span>
+                <span className="sr-only">
+                  {`, ${formatMonth(r.key)}: masuk ${formatRupiah(r.income)}, keluar ${formatRupiah(r.expense)}`}
                 </span>
               </button>
             </li>
